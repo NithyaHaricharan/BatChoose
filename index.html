@@ -181,6 +181,7 @@ footer{padding-block:18px;color:var(--mute);font-size:14px}
      <label for="fp">Phone<input type="tel" id="fp" autocomplete="tel"></label>
     </div>
     <label for="fe">Email<input type="email" id="fe" autocomplete="email" required></label>
+    <input type="text" id="fw" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
     <label for="fh">Delivery<select id="fh"><option>Pick up</option><option>Ship to me</option></select></label>
     <label for="fm">Anything else?<textarea id="fm" rows="3" placeholder="Playing level, preferred pickup, deadline"></textarea></label>
     <p class="err" id="ferr" role="alert"></p>
@@ -195,7 +196,8 @@ footer{padding-block:18px;color:var(--mute);font-size:14px}
 {
 /* ================= EDIT THESE: shop details, prices and options =================
    Prices are samples. formEndpoint: paste a form service URL (Formspree, Getform,
-   your own server) that accepts a JSON POST to receive orders; leave '' to show
+   your own server, or the Google Sheets script in google-apps-script/Code.gs) that
+   accepts a JSON POST to receive orders; leave '' to show
    the customer a summary to email instead. */
 const C={
  shop:'CMX Bats',currency:'USD',locale:'en-US',
@@ -505,7 +507,9 @@ $('f').addEventListener('submit',async e=>{
  const P=price(),ref='CMX-'+Date.now().toString(36).slice(-5).toUpperCase();
  const text=[`${C.shop} custom bat request ${ref}`,'',...P.L.map(x=>`${x.t}${x.d?` (${x.d})`:''}: ${x.p?money(x.p):'included'}`),`Total: ${money(P.total)}`,'',`Name: ${n}`,`Email: ${em}`,`Phone: ${$('fp').value.trim()||'-'}`,`Delivery: ${$('fh').value}`,`Notes: ${$('fm').value.trim()||'-'}`].join('\n');
  let sent=false;
- if(C.formEndpoint){try{const r=await fetch(C.formEndpoint,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({ref,name:n,email:em,phone:$('fp').value,delivery:$('fh').value,notes:$('fm').value,config:S,total:P.total,summary:text})});sent=r.ok}catch(x){}}
+ if($('fw').value)return;
+ const gs=/script\.google\.com/.test(C.formEndpoint),bat={willow:find('willow',S.willow).name,size:find('sizes',S.size).name,weight:lbs(S.weight),profile:find('profile',S.profile).name,edge:S.edge,spine:S.spine,toe:find('toe',S.toe).name,handle:find('handle',S.handle).name,grip:`${find('pattern',S.pattern).name}, ${find('grip',S.grip).name}`,sticker:find('sticker',S.sticker).name,bladeName:S.name.trim(),knock:find('knock',S.knock).name,extras:S.addons.map(id=>(C.addons.find(a=>a.id===id)||{}).name).filter(Boolean).join(', ')};
+ if(C.formEndpoint){try{const r=await fetch(C.formEndpoint,{method:'POST',headers:{'Content-Type':gs?'text/plain;charset=utf-8':'application/json',Accept:'application/json'},body:JSON.stringify({ref,name:n,email:em,phone:$('fp').value,delivery:$('fh').value,notes:$('fm').value,...bat,config:S,total:P.total,summary:text})});sent=r.ok;if(gs){const j=await r.json().catch(()=>({}));sent=r.ok&&j.ok===true}}catch(x){}}
  const mail=`mailto:${C.orderEmail}?subject=${encodeURIComponent('Custom bat request '+ref)}&body=${encodeURIComponent(text)}`;
  $('formbox').innerHTML=`<h2>${sent?'Request received':'Almost done'}</h2><div class="done">
   <p>${sent?`Thanks. ${esc(C.shop)} will email you to confirm your bat and payment. Your reference is <b>${ref}</b>.`:`Send this summary to <b>${esc(C.orderEmail)}</b> and ${esc(C.shop)} will confirm your bat and payment.`}</p>

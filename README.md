@@ -21,6 +21,15 @@ Everything editable is in the settings object `C` at the top of the `<script>` i
 - `willow`, `sizes`, `profile`, `handle`, `grip`, `sticker`, `knock`, `addons` with their prices (current prices are samples)
 - `photos`: the side-on profile photos by sweet spot height (`midlow`, `mid`, `high`)
 
-## Receiving orders
+## Receiving orders in Google Sheets
 
-Set `formEndpoint` to a form service URL that accepts a JSON POST (Formspree, Getform, or your own server). Left empty, the customer gets a summary to copy or email to `orderEmail`.
+Requests can land in a Google Sheet, one row per order, with a Status column to track each one.
+
+1. Open the **CMX bat orders** sheet, then **Extensions > Apps Script**.
+2. Paste in [`google-apps-script/Code.gs`](google-apps-script/Code.gs) and click Save.
+3. **Deploy > New deployment**, type **Web app**, Execute as **Me**, Who has access **Anyone**. Deploy and allow access.
+4. Copy the Web app URL (it ends in `/exec`) into `formEndpoint` in `index.html`.
+
+To get an email for every request as well, set `NOTIFY_EMAIL` in the script and deploy a new version.
+
+`formEndpoint` also works with other form services that accept a JSON POST (Formspree, Getform). Left empty, the customer gets a summary to copy or email to `orderEmail`.
